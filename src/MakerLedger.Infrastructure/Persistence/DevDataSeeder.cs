@@ -1,0 +1,70 @@
+using MakerLedger.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace MakerLedger.Infrastructure.Persistence;
+
+/// <summary>
+/// Fills an EMPTY development database with two made-up demo shops, so there's something to look at.
+/// All names and numbers are invented. Runs only in Development, and does nothing if any shop already exists.
+/// Orders aren't seeded here: they arrive through the sample CSV files in Phase 4.
+/// </summary>
+public static class DevDataSeeder
+{
+    public static async Task SeedAsync(MakerLedgerDbContext db, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+
+        if (await db.Shops.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        db.Shops.AddRange(BuildJadeShop(), BuildPrintShop());
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static Shop BuildJadeShop()
+    {
+        var shop = new Shop { Name = "Demo: Jade & Hour", CurrencyCode = "CAD" };
+
+        var beads = new Material { Name = "Jade bead 8mm", Unit = "piece", UnitCostCad = 0.3750m, StockQuantity = 420, LowStockThreshold = 150 };
+        var face = new Material { Name = "Watch face, gold tone", Unit = "piece", UnitCostCad = 6.80m, StockQuantity = 14, LowStockThreshold = 5 };
+        var clasp = new Material { Name = "Magnetic clasp", Unit = "piece", UnitCostCad = 1.15m, StockQuantity = 9, LowStockThreshold = 10 }; // already low: demo alert
+        var cord = new Material { Name = "Elastic cord", Unit = "metre", UnitCostCad = 0.40m, StockQuantity = 25.5m, LowStockThreshold = 5 };
+        var box = new Material { Name = "Gift box", Unit = "piece", UnitCostCad = 1.90m, StockQuantity = 30, LowStockThreshold = 10 };
+        shop.Materials.AddRange([beads, face, clasp, cord, box]);
+
+        var classic = new Product { Name = "Jade Bracelet Watch, Classic", Sku = "JBW-CLASSIC", Kind = ProductKind.Physical, StockQuantity = 6, LowStockThreshold = 2 };
+        classic.Materials.AddRange([
+            new ProductMaterial { Material = beads, QuantityPerUnit = 18 },
+            new ProductMaterial { Material = face, QuantityPerUnit = 1 },
+            new ProductMaterial { Material = clasp, QuantityPerUnit = 1 },
+            new ProductMaterial { Material = box, QuantityPerUnit = 1 },
+        ]);
+
+        var stretch = new Product { Name = "Jade Stretch Watch, Petite", Sku = "JBW-PETITE", Kind = ProductKind.Physical, StockQuantity = 1, LowStockThreshold = 2 }; // low: demo alert
+        stretch.Materials.AddRange([
+            new ProductMaterial { Material = beads, QuantityPerUnit = 14 },
+            new ProductMaterial { Material = face, QuantityPerUnit = 1 },
+            new ProductMaterial { Material = cord, QuantityPerUnit = 0.3m },
+            new ProductMaterial { Material = box, QuantityPerUnit = 1 },
+        ]);
+
+        shop.Products.AddRange([classic, stretch]);
+        return shop;
+    }
+
+    private static Shop BuildPrintShop()
+    {
+        // A USD shop, so currency conversion to CAD has something to do.
+        var shop = new Shop { Name = "Demo: Pixel Meadow Prints", CurrencyCode = "USD" };
+
+        shop.Products.AddRange([
+            new Product { Name = "Misty Mountains Digital Print", Sku = "DP-MISTY", Kind = ProductKind.Digital },
+            new Product { Name = "Koi Pond Watercolour Printable Set", Sku = "DP-KOI-SET", Kind = ProductKind.Digital },
+            new Product { Name = "Botanical Line Art Bundle", Sku = "DP-BOTANIC", Kind = ProductKind.Digital },
+        ]);
+
+        return shop;
+    }
+}

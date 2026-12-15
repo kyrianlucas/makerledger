@@ -7,5 +7,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/MakerLedger.Api.Tests/MakerLedger.Api.Tests.csproj" />
     <Project Path="tests/MakerLedger.Core.Tests/MakerLedger.Core.Tests.csproj" />
+    <Project Path="tests/MakerLedger.Infrastructure.Tests/MakerLedger.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

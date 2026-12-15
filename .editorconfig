@@ -1,0 +1,15 @@
+root = true
+
+[*]
+indent_style = space
+insert_final_newline = true
+
+[*.cs]
+indent_size = 4
+
+# EF Core writes these files for us; don't hold generated code to hand-written style rules.
+[**/Migrations/*.cs]
+generated_code = true
+
+[*.{json,yml,yaml,csproj,props}]
+indent_size = 2

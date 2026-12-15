@@ -1,7 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 
 namespace MakerLedger.Api.Tests;
 
@@ -9,8 +6,7 @@ namespace MakerLedger.Api.Tests;
 /// Integration tests: these start the real API in memory and send real HTTP requests to it.
 /// They don't need Docker, so they also run in GitHub Actions.
 /// </summary>
-public class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class HealthEndpointTests(MakerLedgerApiFactory factory) : IClassFixture<MakerLedgerApiFactory>
 {
     [Fact]
     public async Task Health_ReturnsOkAndHealthy()
@@ -26,14 +22,8 @@ public class HealthEndpointTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task HealthDb_WithoutConnectionString_ReportsUnhealthy()
     {
-        // Force an empty connection string so the result doesn't depend on whether Docker is running.
-        using var client = factory
-            .WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, config) =>
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:DefaultConnection"] = "",
-                })))
-            .CreateClient();
+        // The Testing environment has no connection string configured, so the check must say Unhealthy.
+        using var client = factory.CreateClient();
 
         var response = await client.GetAsync(new Uri("/health/db", UriKind.Relative));
 

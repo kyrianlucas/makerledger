@@ -1,16 +1,30 @@
+using MakerLedger.Infrastructure;
 using MakerLedger.Infrastructure.Health;
+using MakerLedger.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ----- Services (things the app can use) -----
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddInfrastructure(builder.Configuration);
 
-// Health checks: "self" just proves the API is running; "sqlserver" proves the database is reachable.
+// Health checks: "sqlserver" proves the database server is reachable.
 builder.Services.AddHealthChecks()
     .AddCheck<SqlServerHealthCheck>("sqlserver", tags: ["db"]);
 
 var app = builder.Build();
+
+// ----- Development only: create/upgrade the database and add demo data -----
+// In production you run migrations as a deliberate deployment step instead (see the Azure guide later).
+if (app.Environment.IsDevelopment())
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<MakerLedgerDbContext>();
+    await db.Database.MigrateAsync();
+    await DevDataSeeder.SeedAsync(db);
+}
 
 // ----- Middleware pipeline (what happens to each request, in order) -----
 if (app.Environment.IsDevelopment())

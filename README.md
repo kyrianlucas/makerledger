@@ -54,6 +54,18 @@ tests/                          xUnit tests.
    - <http://localhost:5101/health> should say `Healthy` (the API is running).
    - <http://localhost:5101/health/db> should say `Healthy` (the API can reach SQL Server).
 
+When the API starts in Development, it automatically creates or upgrades the database (EF Core migrations) and adds two **demo shops**. They're made up, so you have something to look at.
+
+## Database changes (EF Core migrations)
+
+The `dotnet-ef` tool is pinned in `dotnet-tools.json`. Run `dotnet tool restore` once after cloning. Then, whenever you change an entity:
+
+```powershell
+dotnet ef migrations add DescribeYourChange --project src/MakerLedger.Infrastructure --startup-project src/MakerLedger.Api --output-dir Persistence/Migrations
+```
+
+A test (`Migrations_AreUpToDateWithTheModel`) fails if you forget to add a migration.
+
 **Stop the database:** `docker compose down`. Your data is kept in a Docker volume. Add `-v` to wipe it.
 
 ## Secrets policy
