@@ -22,6 +22,108 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("MakerLedger.Core.Entities.ExchangeRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nchar(3)")
+                        .IsFixedLength();
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("RateToCad")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrencyCode", "Date")
+                        .IsUnique();
+
+                    b.ToTable("ExchangeRates", t =>
+                        {
+                            t.HasCheckConstraint("CK_ExchangeRates_Positive", "[RateToCad] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("MakerLedger.Core.Entities.FeeSchedule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CurrencyConversionFeeRate")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("ListingFeeUsd")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("OffsiteAdsFeeCapUsd")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("OffsiteAdsFeeRate")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal>("ProcessingFeeFixedCad")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("ProcessingFeeRate")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal>("RegulatoryFeeRate")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<int>("ShopId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TaxOnFeesRate")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal>("TransactionFeeRate")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShopId", "EffectiveFrom")
+                        .IsUnique();
+
+                    b.ToTable("FeeSchedules", t =>
+                        {
+                            t.HasCheckConstraint("CK_FeeSchedules_RatesAreFractions", "[TransactionFeeRate] BETWEEN 0 AND 1 AND [ProcessingFeeRate] BETWEEN 0 AND 1 AND [RegulatoryFeeRate] BETWEEN 0 AND 1 AND [OffsiteAdsFeeRate] BETWEEN 0 AND 1 AND [CurrencyConversionFeeRate] BETWEEN 0 AND 1 AND [TaxOnFeesRate] BETWEEN 0 AND 1");
+                        });
+                });
+
             modelBuilder.Entity("MakerLedger.Core.Entities.Material", b =>
                 {
                     b.Property<int>("Id")
@@ -113,7 +215,7 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal?>("ShippingLabelCost")
+                    b.Property<decimal?>("ShippingLabelCostCad")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -483,6 +585,17 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("MakerLedger.Core.Entities.FeeSchedule", b =>
+                {
+                    b.HasOne("MakerLedger.Core.Entities.Shop", "Shop")
+                        .WithMany("FeeSchedules")
+                        .HasForeignKey("ShopId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Shop");
+                });
+
             modelBuilder.Entity("MakerLedger.Core.Entities.Material", b =>
                 {
                     b.HasOne("MakerLedger.Core.Entities.Shop", "Shop")
@@ -625,6 +738,8 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MakerLedger.Core.Entities.Shop", b =>
                 {
+                    b.Navigation("FeeSchedules");
+
                     b.Navigation("Materials");
 
                     b.Navigation("Orders");

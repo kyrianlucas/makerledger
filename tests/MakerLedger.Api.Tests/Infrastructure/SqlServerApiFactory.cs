@@ -1,9 +1,12 @@
+using MakerLedger.Core.Fees;
 using MakerLedger.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.MsSql;
 
 namespace MakerLedger.Api.Tests.Infrastructure;
@@ -41,6 +44,21 @@ public sealed class SqlServerApiFactory : WebApplicationFactory<Program>, IAsync
         ArgumentNullException.ThrowIfNull(builder);
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", ConnectionString);
+
+        // Swap the real Bank of Canada provider for a fixed rate.
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IExchangeRateProvider>();
+            services.AddScoped<IExchangeRateProvider, FixedExchangeRates>();
+        });
+    }
+
+    /// <summary>Run code with direct database access, e.g. to add test data the API can't create yet.</summary>
+    public async Task WithDbAsync(Func<MakerLedgerDbContext, Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        await using var scope = Services.CreateAsyncScope();
+        await action(scope.ServiceProvider.GetRequiredService<MakerLedgerDbContext>());
     }
 
     /// <summary>A client that keeps cookies (like a browser) and uses HTTPS, because the login cookie is HTTPS-only.</summary>

@@ -34,8 +34,8 @@ public class Order
     /// <summary>What the buyer paid in total.</summary>
     public decimal OrderTotal { get; set; }
 
-    /// <summary>What you paid for the shipping label (a cost), if you bought it outside Etsy or it isn't in the export.</summary>
-    public decimal? ShippingLabelCost { get; set; }
+    /// <summary>What you paid for postage, in CAD (Etsy bills labels in your payment account currency). Null = unknown.</summary>
+    public decimal? ShippingLabelCostCad { get; set; }
 
     /// <summary>True if the sale came from an Etsy Offsite Ad, which adds an extra fee.</summary>
     public bool IsOffsiteAdsSale { get; set; }

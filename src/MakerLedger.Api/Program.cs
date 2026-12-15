@@ -6,7 +6,9 @@ using MakerLedger.Infrastructure.Health;
 var builder = WebApplication.CreateBuilder(args);
 
 // ----- Services (things the app can use) -----
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    // Send enums as readable text ("Transaction") instead of numbers (1).
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddMakerLedgerAuth(builder.Environment);

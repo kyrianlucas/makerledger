@@ -76,6 +76,19 @@ Accounts use **ASP.NET Core Identity** with a secure cookie:
 
 Five wrong passwords lock an account for 15 minutes.
 
+## True profit (the fee engine)
+
+MakerLedger works out what you **actually keep** from each sale, in CAD. It subtracts every Etsy fee, your materials and your postage. See **[docs/fee-model.md](docs/fee-model.md)** for the formula, default rates and sources.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/shops/{id}/profit/preview` | Profit calculator: try a price before listing it |
+| `GET /api/shops/{id}/orders/{orderId}/profit` | Full fee breakdown for one order |
+| `GET /api/fee-defaults` | The default Etsy rates (from `appsettings.json`) |
+| `GET/POST/PUT/DELETE /api/shops/{id}/fee-schedules` | Your shop's own dated rates, for when Etsy changes its fees |
+
+Foreign-currency orders are converted with the **Bank of Canada**'s daily rate. Rates are fetched once and stored, so an old order's profit never changes.
+
 ## Database changes (EF Core migrations)
 
 The `dotnet-ef` tool is pinned in `dotnet-tools.json`. Run `dotnet tool restore` once after cloning. Then, whenever you change an entity:

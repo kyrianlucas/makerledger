@@ -39,6 +39,14 @@ public class Product
 
     public bool TracksStock => Kind == ProductKind.Physical;
 
+    /// <summary>
+    /// Cost of the materials in ONE unit, in CAD, from the product's recipe (Materials must be loaded).
+    /// Not rounded: rounding happens once, on the order total.
+    /// </summary>
+    public decimal MaterialCostPerUnitCad =>
+        Materials.Sum(pm => pm.QuantityPerUnit * (pm.Material?.UnitCostCad
+            ?? throw new InvalidOperationException("Load ProductMaterial.Material before reading MaterialCostPerUnitCad.")));
+
     public bool IsLowStock =>
         TracksStock
         && StockQuantity is int stock
