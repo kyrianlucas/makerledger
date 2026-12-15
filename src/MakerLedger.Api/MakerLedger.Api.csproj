@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>5d7d59fd-498f-40dc-8019-def68119df65</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MakerLedger.Core\MakerLedger.Core.csproj" />
+    <ProjectReference Include="..\MakerLedger.Infrastructure\MakerLedger.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,7 @@
+@MakerLedger.Api_HostAddress = http://localhost:5101
+
+### Is the API running?
+GET {{MakerLedger.Api_HostAddress}}/health
+
+### Can the API reach SQL Server?
+GET {{MakerLedger.Api_HostAddress}}/health/db

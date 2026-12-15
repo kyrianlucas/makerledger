@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MakerLedger.Api/MakerLedger.Api.csproj" />
+    <Project Path="src/MakerLedger.Core/MakerLedger.Core.csproj" />
+    <Project Path="src/MakerLedger.Infrastructure/MakerLedger.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MakerLedger.Api.Tests/MakerLedger.Api.Tests.csproj" />
+    <Project Path="tests/MakerLedger.Core.Tests/MakerLedger.Core.Tests.csproj" />
+  </Folder>
+</Solution>

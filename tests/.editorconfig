@@ -1,0 +1,4 @@
+# Rules for test projects only.
+[*.cs]
+# Test names like Method_Scenario_ExpectedResult use underscores on purpose.
+dotnet_diagnostic.CA1707.severity = none
