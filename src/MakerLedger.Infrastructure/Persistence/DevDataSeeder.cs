@@ -4,28 +4,29 @@ using Microsoft.EntityFrameworkCore;
 namespace MakerLedger.Infrastructure.Persistence;
 
 /// <summary>
-/// Fills an EMPTY development database with two made-up demo shops, so there's something to look at.
-/// All names and numbers are invented. Runs only in Development, and does nothing if any shop already exists.
+/// Gives the development demo user two made-up shops, so there's something to look at.
+/// All names and numbers are invented. Runs only in Development, and does nothing if the owner already has a shop.
 /// Orders aren't seeded here: they arrive through the sample CSV files in Phase 4.
 /// </summary>
 public static class DevDataSeeder
 {
-    public static async Task SeedAsync(MakerLedgerDbContext db, CancellationToken cancellationToken = default)
+    public static async Task SeedAsync(MakerLedgerDbContext db, string ownerId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(db);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
 
-        if (await db.Shops.AnyAsync(cancellationToken))
+        if (await db.Shops.AnyAsync(s => s.OwnerId == ownerId, cancellationToken))
         {
             return;
         }
 
-        db.Shops.AddRange(BuildJadeShop(), BuildPrintShop());
+        db.Shops.AddRange(BuildJadeShop(ownerId), BuildPrintShop(ownerId));
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private static Shop BuildJadeShop()
+    private static Shop BuildJadeShop(string ownerId)
     {
-        var shop = new Shop { Name = "Demo: Jade & Hour", CurrencyCode = "CAD" };
+        var shop = new Shop { OwnerId = ownerId, Name = "Demo: Jade & Hour", CurrencyCode = "CAD" };
 
         var beads = new Material { Name = "Jade bead 8mm", Unit = "piece", UnitCostCad = 0.3750m, StockQuantity = 420, LowStockThreshold = 150 };
         var face = new Material { Name = "Watch face, gold tone", Unit = "piece", UnitCostCad = 6.80m, StockQuantity = 14, LowStockThreshold = 5 };
@@ -54,10 +55,10 @@ public static class DevDataSeeder
         return shop;
     }
 
-    private static Shop BuildPrintShop()
+    private static Shop BuildPrintShop(string ownerId)
     {
         // A USD shop, so currency conversion to CAD has something to do.
-        var shop = new Shop { Name = "Demo: Pixel Meadow Prints", CurrencyCode = "USD" };
+        var shop = new Shop { OwnerId = ownerId, Name = "Demo: Pixel Meadow Prints", CurrencyCode = "USD" };
 
         shop.Products.AddRange([
             new Product { Name = "Misty Mountains Digital Print", Sku = "DP-MISTY", Kind = ProductKind.Digital },

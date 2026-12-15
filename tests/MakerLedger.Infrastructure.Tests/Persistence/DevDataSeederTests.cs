@@ -10,6 +10,8 @@ namespace MakerLedger.Infrastructure.Tests.Persistence;
 /// </summary>
 public class DevDataSeederTests
 {
+    private const string OwnerId = "user-1";
+
     private static MakerLedgerDbContext CreateInMemoryContext() =>
         new(new DbContextOptionsBuilder<MakerLedgerDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()) // a fresh, empty database per test
@@ -20,7 +22,7 @@ public class DevDataSeederTests
     {
         await using var db = CreateInMemoryContext();
 
-        await DevDataSeeder.SeedAsync(db);
+        await DevDataSeeder.SeedAsync(db, OwnerId);
 
         Assert.Equal(2, await db.Shops.CountAsync());
     }
@@ -30,10 +32,20 @@ public class DevDataSeederTests
     {
         await using var db = CreateInMemoryContext();
 
-        await DevDataSeeder.SeedAsync(db);
-        await DevDataSeeder.SeedAsync(db);
+        await DevDataSeeder.SeedAsync(db, OwnerId);
+        await DevDataSeeder.SeedAsync(db, OwnerId);
 
         Assert.Equal(2, await db.Shops.CountAsync());
+    }
+
+    [Fact]
+    public async Task Seed_AllShopsBelongToTheGivenOwner()
+    {
+        await using var db = CreateInMemoryContext();
+
+        await DevDataSeeder.SeedAsync(db, OwnerId);
+
+        Assert.All(await db.Shops.ToListAsync(), s => Assert.Equal(OwnerId, s.OwnerId));
     }
 
     [Fact]
@@ -41,7 +53,7 @@ public class DevDataSeederTests
     {
         await using var db = CreateInMemoryContext();
 
-        await DevDataSeeder.SeedAsync(db);
+        await DevDataSeeder.SeedAsync(db, OwnerId);
 
         var digital = await db.Products.Where(p => p.Kind == ProductKind.Digital).ToListAsync();
         Assert.NotEmpty(digital);

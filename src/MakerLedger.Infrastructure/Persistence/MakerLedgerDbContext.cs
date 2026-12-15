@@ -1,4 +1,6 @@
 using MakerLedger.Core.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace MakerLedger.Infrastructure.Persistence;
@@ -6,8 +8,10 @@ namespace MakerLedger.Infrastructure.Persistence;
 /// <summary>
 /// The bridge between C# objects and SQL Server tables. Each DbSet becomes a table.
 /// The detailed rules (column sizes, indexes, relationships) live in the Configurations folder.
+/// Inheriting IdentityDbContext adds the login tables (AspNetUsers, AspNetRoles, ...).
 /// </summary>
-public class MakerLedgerDbContext(DbContextOptions<MakerLedgerDbContext> options) : DbContext(options)
+public class MakerLedgerDbContext(DbContextOptions<MakerLedgerDbContext> options)
+    : IdentityDbContext<IdentityUser>(options)
 {
     public DbSet<Shop> Shops => Set<Shop>();
     public DbSet<Product> Products => Set<Product>();
@@ -16,12 +20,15 @@ public class MakerLedgerDbContext(DbContextOptions<MakerLedgerDbContext> options
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        ArgumentNullException.ThrowIfNull(modelBuilder);
+        ArgumentNullException.ThrowIfNull(builder);
+
+        // Must run first: sets up the Identity tables.
+        base.OnModelCreating(builder);
 
         // Picks up every IEntityTypeConfiguration<T> class in this project.
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(MakerLedgerDbContext).Assembly);
+        builder.ApplyConfigurationsFromAssembly(typeof(MakerLedgerDbContext).Assembly);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

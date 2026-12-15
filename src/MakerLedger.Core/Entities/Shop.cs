@@ -5,6 +5,12 @@ public class Shop
 {
     public int Id { get; set; }
 
+    /// <summary>
+    /// Id of the user who owns this shop (an ASP.NET Core Identity user).
+    /// Every query for shops filters on this, so users only ever see their own.
+    /// </summary>
+    public required string OwnerId { get; set; }
+
     public required string Name { get; set; }
 
     /// <summary>Etsy's numeric shop id. Optional until the Etsy API integration exists.</summary>

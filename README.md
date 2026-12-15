@@ -41,9 +41,15 @@ tests/                          xUnit tests.
    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=MakerLedger;User Id=sa;Password=YOUR_PASSWORD;TrustServerCertificate=True;Encrypt=True" --project src/MakerLedger.Api
    ```
 
+   Optional: choose a password for the **demo user** (`demo@makerledger.test`, at least 10 characters). It gets two made-up demo shops:
+
+   ```powershell
+   dotnet user-secrets set "Seed:DemoUserPassword" "YOUR_DEMO_PASSWORD" --project src/MakerLedger.Api
+   ```
+
    See [`src/MakerLedger.Api/secrets.example.json`](src/MakerLedger.Api/secrets.example.json) for the shape of every secret.
 
-4. **Run the tests and the API:**
+4. **Run the tests and the API.** Docker Desktop must be running: the integration tests start their own throwaway SQL Server container with [Testcontainers](https://dotnet.testcontainers.org/), and the first run downloads the image.
 
    ```powershell
    dotnet test
@@ -53,8 +59,22 @@ tests/                          xUnit tests.
 5. **Check it works:**
    - <http://localhost:5101/health> should say `Healthy` (the API is running).
    - <http://localhost:5101/health/db> should say `Healthy` (the API can reach SQL Server).
+   - <http://localhost:5101/swagger> opens **Swagger UI**, where you can try every endpoint.
 
-When the API starts in Development, it automatically creates or upgrades the database (EF Core migrations) and adds two **demo shops**. They're made up, so you have something to look at.
+When the API starts in Development, it automatically creates or upgrades the database (EF Core migrations) and, if you set a demo password, creates the demo user and its demo shops.
+
+## Logging in
+
+Accounts use **ASP.NET Core Identity** with a secure cookie:
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/auth/register` | Create an account: `{ "email": "...", "password": "..." }` (10+ characters) |
+| `POST /api/auth/login?useCookies=true` | Log in. The browser stores an HttpOnly, SameSite=Strict cookie |
+| `POST /api/auth/logout` | Log out |
+| `GET/POST/PUT/DELETE /api/shops` | Your shops. You only ever see your own; anyone else's answers 404 |
+
+Five wrong passwords lock an account for 15 minutes.
 
 ## Database changes (EF Core migrations)
 

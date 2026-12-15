@@ -1,7 +1,7 @@
+using MakerLedger.Api.Auth;
+using MakerLedger.Api.Development;
 using MakerLedger.Infrastructure;
 using MakerLedger.Infrastructure.Health;
-using MakerLedger.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddMakerLedgerAuth(builder.Environment);
 
 // Health checks: "sqlserver" proves the database server is reachable.
 builder.Services.AddHealthChecks()
@@ -16,25 +17,21 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// ----- Development only: create/upgrade the database and add demo data -----
-// In production you run migrations as a deliberate deployment step instead (see the Azure guide later).
+// ----- Development only: database + demo data, and the API explorer -----
 if (app.Environment.IsDevelopment())
 {
-    await using var scope = app.Services.CreateAsyncScope();
-    var db = scope.ServiceProvider.GetRequiredService<MakerLedgerDbContext>();
-    await db.Database.MigrateAsync();
-    await DevDataSeeder.SeedAsync(db);
+    await DevelopmentSetup.RunAsync(app);
+
+    app.MapOpenApi(); // machine-readable API description at /openapi/v1.json
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "MakerLedger API")); // clickable UI at /swagger
 }
 
 // ----- Middleware pipeline (what happens to each request, in order) -----
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi(); // JSON description of the API at /openapi/v1.json
-}
-
 app.UseHttpsRedirection();
-app.UseAuthorization();
+app.UseAuthentication(); // who are you? (reads the login cookie)
+app.UseAuthorization();  // are you allowed? (checks [Authorize])
 
+app.MapMakerLedgerAuth();
 app.MapControllers();
 
 // GET /health    -> is the API process alive? (runs no checks, so it never touches the database)
