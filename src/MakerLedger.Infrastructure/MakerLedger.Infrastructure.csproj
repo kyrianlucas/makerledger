@@ -1,10 +1,12 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\MakerLedger.Core\MakerLedger.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Pinned to 33.x on purpose: 34 is a full API rewrite. Upgrading means rewriting EtsyCsvOrderSource; do it deliberately. -->
+    <PackageReference Include="CsvHelper" Version="33.1.0" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.16" />

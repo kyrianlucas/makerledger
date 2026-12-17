@@ -124,6 +124,59 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MakerLedger.Core.Entities.ImportBatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("FileSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ItemsAdded")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrdersAdded")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrdersSkippedAsDuplicates")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProblemCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RowsRead")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ShopId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("UnmatchedItems")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShopId", "FileSha256");
+
+                    b.ToTable("ImportBatches");
+                });
+
             modelBuilder.Entity("MakerLedger.Core.Entities.Material", b =>
                 {
                     b.Property<int>("Id")
@@ -188,6 +241,9 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<int?>("ImportBatchId")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("ImportedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetimeoffset")
@@ -223,6 +279,8 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ImportBatchId");
 
                     b.HasIndex("ShopId", "EtsyOrderId")
                         .IsUnique();
@@ -596,6 +654,17 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
                     b.Navigation("Shop");
                 });
 
+            modelBuilder.Entity("MakerLedger.Core.Entities.ImportBatch", b =>
+                {
+                    b.HasOne("MakerLedger.Core.Entities.Shop", "Shop")
+                        .WithMany("ImportBatches")
+                        .HasForeignKey("ShopId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Shop");
+                });
+
             modelBuilder.Entity("MakerLedger.Core.Entities.Material", b =>
                 {
                     b.HasOne("MakerLedger.Core.Entities.Shop", "Shop")
@@ -609,11 +678,18 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MakerLedger.Core.Entities.Order", b =>
                 {
+                    b.HasOne("MakerLedger.Core.Entities.ImportBatch", "ImportBatch")
+                        .WithMany()
+                        .HasForeignKey("ImportBatchId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("MakerLedger.Core.Entities.Shop", "Shop")
                         .WithMany("Orders")
                         .HasForeignKey("ShopId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ImportBatch");
 
                     b.Navigation("Shop");
                 });
@@ -739,6 +815,8 @@ namespace MakerLedger.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("MakerLedger.Core.Entities.Shop", b =>
                 {
                     b.Navigation("FeeSchedules");
+
+                    b.Navigation("ImportBatches");
 
                     b.Navigation("Materials");
 

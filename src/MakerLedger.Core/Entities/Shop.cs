@@ -25,4 +25,5 @@ public class Shop
     public List<Material> Materials { get; set; } = [];
     public List<Order> Orders { get; set; } = [];
     public List<FeeSchedule> FeeSchedules { get; set; } = [];
+    public List<ImportBatch> ImportBatches { get; set; } = [];
 }

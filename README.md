@@ -89,6 +89,22 @@ MakerLedger works out what you **actually keep** from each sale, in CAD. It subt
 
 Foreign-currency orders are converted with the **Bank of Canada**'s daily rate. Rates are fetched once and stored, so an old order's profit never changes.
 
+## Importing Etsy orders
+
+In Etsy: **Shop Manager → Settings → Options → Download Data → Orders → "Order Items"**. Upload that CSV (or a file from [`samples/`](samples/)):
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/shops/{id}/imports` | Upload a CSV (form field `file`, max 5 MB). Returns a report: orders added, duplicates skipped, unmatched products, problems |
+| `GET /api/shops/{id}/imports` | Import history, newest first |
+
+- **Safe to re-upload.** Orders already in the shop are skipped and counted, never doubled. That holds for the same file twice or overlapping date ranges. A unique index in the database backs this up.
+- **All or nothing.** One import is one database transaction.
+- **Forgiving, but honest.** Columns are found by name, not position. A bad row skips only its own order and is listed with its line number and the reason.
+- **Products are matched by SKU, then by Etsy listing ID.** Unknown items are still imported (they're real sales) but flagged, so you can add the product.
+- **Private by design.** Buyer names and addresses in the file are never read or stored.
+- **Ready for the Etsy API.** The importer reads from an `IOrderSource` interface. The CSV reader is one implementation; an Etsy Open API v3 source can be added later without touching the importer.
+
 ## Database changes (EF Core migrations)
 
 The `dotnet-ef` tool is pinned in `dotnet-tools.json`. Run `dotnet tool restore` once after cloning. Then, whenever you change an entity:

@@ -1,0 +1,11 @@
+  order id ,SALE DATE,Item Name,Quantity,Price,Currency,Transaction ID,SKU,Order Shipping,Order Sales Tax,Discount Amount,Listing ID
+3499000001,12/01/26,"Jade Bracelet Watch, Classic ""Limited"" run",1,"$1,049.00",CAD,4199000001,jbw-classic,12.00,0.00,0.00,1789012345
+3499000002,12/02/2026,Jade Stretch Watch Petite,2,79.00,CAD,4199000002,JBW-PETITE,12.00,6.92,0.00,
+3499000002,12/02/2026,Jade Stretch Watch Petite,2,79.00,CAD,4199000002,JBW-PETITE,12.00,6.92,0.00,
+3499000003,31/12/26,Watch with an impossible date,1,89.00,CAD,4199000003,JBW-CLASSIC,12.00,0.00,0.00,
+3499000004,12/04/26,Watch with a bad quantity,abc,89.00,CAD,4199000004,JBW-CLASSIC,12.00,0.00,0.00,
+,12/05/26,Row with no order id,1,89.00,CAD,4199000005,JBW-CLASSIC,12.00,0.00,0.00,
+3499000006,12/06/26,Mixed currency item A,1,89.00,CAD,4199000006,JBW-CLASSIC,12.00,0.00,0.00,
+3499000006,12/06/26,Mixed currency item B,1,12.00,USD,4199000007,DP-MISTY,12.00,0.00,0.00,
+3499000008,12/08/26,"A gift set we don't sell yet
+(multi-line name)",1,129.00,CAD,4199000008,JBW-GIFTSET,12.00,15.21,0.00,

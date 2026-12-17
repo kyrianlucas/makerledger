@@ -19,6 +19,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- The tests read the real sample files, so the samples can never silently break. -->
+  <ItemGroup>
+    <None Include="..\..\samples\*.csv" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\MakerLedger.Infrastructure\MakerLedger.Infrastructure.csproj" />
   </ItemGroup>

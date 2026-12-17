@@ -17,6 +17,12 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasForeignKey(o => o.ShopId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // NoAction: deleting the shop already removes both the batches and the orders (two paths would clash in SQL Server).
+        builder.HasOne(o => o.ImportBatch)
+            .WithMany()
+            .HasForeignKey(o => o.ImportBatchId)
+            .OnDelete(DeleteBehavior.NoAction);
+
         // THE duplicate guard: the database itself refuses a second copy of the same Etsy order in a shop,
         // even if the importer code had a bug.
         builder.HasIndex(o => new { o.ShopId, o.EtsyOrderId }).IsUnique();

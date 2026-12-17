@@ -42,5 +42,9 @@ public class Order
 
     public DateTimeOffset ImportedAt { get; set; }
 
+    /// <summary>The import that brought this order in (null for orders created another way).</summary>
+    public int? ImportBatchId { get; set; }
+    public ImportBatch? ImportBatch { get; set; }
+
     public List<OrderItem> Items { get; set; } = [];
 }
