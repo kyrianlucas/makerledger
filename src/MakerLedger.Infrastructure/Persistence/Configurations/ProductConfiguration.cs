@@ -28,7 +28,11 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             "CK_Products_DigitalHasNoStock",
             "[Kind] <> 'Digital' OR ([StockQuantity] IS NULL AND [LowStockThreshold] IS NULL)"));
 
+        builder.Property(p => p.RowVersion).IsRowVersion();
+
         builder.Ignore(p => p.TracksStock);
+        builder.Ignore(p => p.IsMadeAhead);
+        builder.Ignore(p => p.IsMadeToOrder);
         builder.Ignore(p => p.IsLowStock);
     }
 }

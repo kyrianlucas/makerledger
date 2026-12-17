@@ -1,5 +1,7 @@
 using MakerLedger.Core.Entities;
 using MakerLedger.Core.Importing;
+using MakerLedger.Core.Inventory;
+using MakerLedger.Infrastructure.Inventory;
 using MakerLedger.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +21,8 @@ public sealed record ImportReport(
     int OrdersSkippedAsDuplicates,
     int ItemsAdded,
     IReadOnlyList<UnmatchedItem> UnmatchedItems,
-    IReadOnlyList<ImportProblem> Problems);
+    IReadOnlyList<ImportProblem> Problems,
+    IReadOnlyList<StockAlert> NewStockAlerts);
 
 /// <summary>Thrown when two imports for the same shop collide; the API answers 409 and the user can simply retry.</summary>
 public sealed class ConcurrentImportException(string message, Exception inner) : Exception(message, inner);
@@ -30,10 +33,11 @@ public sealed class ConcurrentImportException(string message, Exception inner) :
 /// Duplicates are handled in two layers:
 ///   1. Before saving, orders whose Etsy Order ID already exists in the shop are skipped (and counted).
 ///   2. The database's unique index on (ShopId, EtsyOrderId) is the safety net if two imports race.
+/// New orders also reduce stock (see InventoryService for the rules).
 /// Everything is saved in ONE transaction: an import either fully succeeds or changes nothing.
 /// Callers must have checked that the user owns the shop.
 /// </summary>
-public sealed class OrderImporter(MakerLedgerDbContext db)
+public sealed class OrderImporter(MakerLedgerDbContext db, InventoryService inventory)
 {
     private const int MaxProblemsInReport = 200;
 
@@ -59,7 +63,10 @@ public sealed class OrderImporter(MakerLedgerDbContext db)
                 .ToListAsync(ct))
             .ToHashSet(StringComparer.Ordinal);
 
-        var products = await db.Products.Where(p => p.ShopId == shopId).ToListAsync(ct);
+        var products = await db.Products
+            .Include(p => p.Materials).ThenInclude(pm => pm.Material)
+            .Where(p => p.ShopId == shopId)
+            .ToListAsync(ct);
         var bySku = products.Where(p => p.Sku is not null)
             .ToDictionary(p => p.Sku!, StringComparer.OrdinalIgnoreCase);
         var byListing = products.Where(p => p.EtsyListingId is not null)
@@ -79,6 +86,7 @@ public sealed class OrderImporter(MakerLedgerDbContext db)
         };
 
         var unmatched = new Dictionary<(string? Sku, string Name), int>();
+        var addedOrders = new List<Order>();
         foreach (var incoming in read.Orders)
         {
             if (existingIds.Contains(incoming.EtsyOrderId))
@@ -121,6 +129,7 @@ public sealed class OrderImporter(MakerLedgerDbContext db)
                 {
                     EtsyTransactionId = item.EtsyTransactionId,
                     ProductId = product?.Id,
+                    Product = product,
                     ItemName = item.ItemName,
                     Sku = item.Sku,
                     Quantity = item.Quantity,
@@ -130,9 +139,12 @@ public sealed class OrderImporter(MakerLedgerDbContext db)
             }
 
             db.Orders.Add(order);
+            addedOrders.Add(order);
             batch.OrdersAdded++;
             existingIds.Add(incoming.EtsyOrderId); // the same order twice in one file only counts once
         }
+
+        var newAlerts = inventory.ApplySales(addedOrders);
 
         batch.UnmatchedItems = unmatched.Values.Sum();
         batch.ProblemCount = problems.Count;
@@ -152,7 +164,8 @@ public sealed class OrderImporter(MakerLedgerDbContext db)
             batch.Id, batch.Source, fileName, sameFileImportedAt, read.RowsRead, batch.OrdersAdded, batch.OrdersSkippedAsDuplicates,
             batch.ItemsAdded,
             unmatched.Select(u => new UnmatchedItem(u.Key.Sku, u.Key.Name, u.Value)).OrderByDescending(u => u.Count).ToList(),
-            problems.Take(MaxProblemsInReport).ToList());
+            problems.Take(MaxProblemsInReport).ToList(),
+            newAlerts);
     }
 
     /// <summary>

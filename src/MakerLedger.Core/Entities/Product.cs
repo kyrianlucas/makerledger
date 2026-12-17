@@ -26,8 +26,20 @@ public class Product
 
     public ProductKind Kind { get; set; }
 
-    /// <summary>Units on hand. Always null for digital products.</summary>
+    /// <summary>
+    /// Units on hand. Always null for digital products.
+    /// For a physical product, null means "made to order": no finished stock, so a sale uses up its materials instead.
+    /// </summary>
     public int? StockQuantity { get; set; }
+
+    /// <summary>
+    /// The day you last counted this product. Sales dated before it are already reflected in your count,
+    /// so importing old orders doesn't subtract them again. Null = no count yet, every sale counts.
+    /// </summary>
+    public DateOnly? StockCountedOn { get; set; }
+
+    /// <summary>Changes on every update; lets the database refuse two stock updates that would overwrite each other.</summary>
+    public byte[]? RowVersion { get; set; }
 
     /// <summary>Warn when stock falls to this number or below. Null means "never warn".</summary>
     public int? LowStockThreshold { get; set; }
@@ -38,6 +50,12 @@ public class Product
     public List<ProductMaterial> Materials { get; set; } = [];
 
     public bool TracksStock => Kind == ProductKind.Physical;
+
+    /// <summary>Made ahead and kept on a shelf: a sale takes one off the shelf.</summary>
+    public bool IsMadeAhead => TracksStock && StockQuantity is not null;
+
+    /// <summary>Made when someone orders: a sale uses up the materials in the recipe.</summary>
+    public bool IsMadeToOrder => TracksStock && StockQuantity is null;
 
     /// <summary>
     /// Cost of the materials in ONE unit, in CAD, from the product's recipe (Materials must be loaded).

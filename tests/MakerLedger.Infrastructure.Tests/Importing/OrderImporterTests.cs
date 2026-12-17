@@ -1,5 +1,6 @@
 using MakerLedger.Core.Entities;
 using MakerLedger.Infrastructure.Importing;
+using MakerLedger.Infrastructure.Inventory;
 using MakerLedger.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,7 +26,7 @@ public class OrderImporterTests
     private static async Task<ImportReport> ImportSampleAsync(MakerLedgerDbContext db, int shopId, string fileName = JadeSample, string? hash = null)
     {
         await using var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "samples", fileName));
-        return await new OrderImporter(db).ImportAsync(shopId, new EtsyCsvOrderSource(file), fileName, hash);
+        return await new OrderImporter(db, new InventoryService(db)).ImportAsync(shopId, new EtsyCsvOrderSource(file), fileName, hash);
     }
 
     [Fact]

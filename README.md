@@ -105,6 +105,30 @@ In Etsy: **Shop Manager → Settings → Options → Download Data → Orders �
 - **Private by design.** Buyer names and addresses in the file are never read or stored.
 - **Ready for the Etsy API.** The importer reads from an `IOrderSource` interface. The CSV reader is one implementation; an Etsy Open API v3 source can be added later without touching the importer.
 
+## Inventory and low-stock alerts
+
+Each product is one of three kinds, and a sale affects stock differently:
+
+| Kind | Example | When it sells |
+|---|---|---|
+| **Made ahead** (physical, has a stock number) | Jade watches on a shelf | 1 unit comes off the shelf. Its materials were used when you **made** it (record that with *production*) |
+| **Made to order** (physical, no stock number) | A custom watch | The materials in its recipe are used up |
+| **Digital** | A printable art file | Nothing: no stock, but Etsy fees still apply |
+
+- **Imports don't double-count old sales.** Each product and material remembers the day you last counted it. Sales dated before that day are already in your count, so importing a year of history won't wipe out your stock.
+- **Every change is recorded** in the stock history: sale, production, restock or count. You can see how a number got where it is.
+- **Alerts:** an item with a low-stock threshold raises **Low** at or below it, and **Out** at zero or below. Below zero means more were sold than you had, so your count needs fixing. Each import and stock change returns the alerts it *newly* caused. These will appear live on the dashboard in Phase 8.
+- **Two changes at the same moment can't overwrite each other.** A `rowversion` column makes the database refuse the second one (HTTP 409, just retry).
+
+| Endpoint | What it does |
+|---|---|
+| `GET/POST/PUT/DELETE /api/shops/{id}/products` | Products and their recipes. Sold products can't be deleted, only archived (`isActive: false`) |
+| `GET/POST/PUT/DELETE /api/shops/{id}/materials` | Materials. One still used in a recipe can't be deleted |
+| `POST /api/shops/{id}/products/{pid}/production` | "I made 5": product stock up, materials down |
+| `POST /api/shops/{id}/products/{pid}/stock` and `.../materials/{mid}/stock` | `{"kind":"Restock","quantity":20}` adds; `{"kind":"Count","quantity":7}` sets |
+| `GET /api/shops/{id}/stock/alerts` | Everything low or out right now |
+| `GET /api/shops/{id}/stock/movements` | Stock history, newest first (`?productId=` / `?materialId=`) |
+
 ## Database changes (EF Core migrations)
 
 The `dotnet-ef` tool is pinned in `dotnet-tools.json`. Run `dotnet tool restore` once after cloning. Then, whenever you change an entity:

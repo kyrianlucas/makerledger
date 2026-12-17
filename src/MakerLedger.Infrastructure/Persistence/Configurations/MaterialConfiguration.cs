@@ -23,6 +23,8 @@ internal sealed class MaterialConfiguration : IEntityTypeConfiguration<Material>
 
         builder.HasIndex(m => new { m.ShopId, m.Name }).IsUnique();
 
+        builder.Property(m => m.RowVersion).IsRowVersion();
+
         builder.Ignore(m => m.IsLowStock);
     }
 }

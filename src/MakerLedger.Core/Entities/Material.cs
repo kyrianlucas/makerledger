@@ -21,5 +21,10 @@ public class Material
 
     public decimal? LowStockThreshold { get; set; }
 
+    /// <summary>The day you last counted this material; earlier sales don't use it up again. See Product.StockCountedOn.</summary>
+    public DateOnly? StockCountedOn { get; set; }
+
+    public byte[]? RowVersion { get; set; }
+
     public bool IsLowStock => LowStockThreshold is decimal threshold && StockQuantity <= threshold;
 }

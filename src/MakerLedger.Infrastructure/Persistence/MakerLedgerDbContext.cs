@@ -22,6 +22,7 @@ public class MakerLedgerDbContext(DbContextOptions<MakerLedgerDbContext> options
     public DbSet<FeeSchedule> FeeSchedules => Set<FeeSchedule>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
