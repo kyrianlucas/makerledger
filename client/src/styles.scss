@@ -1,0 +1,387 @@
+// MakerLedger global styles: a small design system shared by every page.
+// Components keep only layout-specific styles, so look-and-feel lives here in one place.
+
+:root {
+  --jade-900: #0f3d33;
+  --jade-700: #17614f;
+  --jade-600: #1d7a63;
+  --jade-100: #dcefe8;
+  --jade-50: #f0f8f5;
+  --ink: #1d2725;
+  --ink-soft: #55625f;
+  --line: #dde4e2;
+  --surface: #ffffff;
+  --page: #f6f8f7;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warning: #9a6700;
+  --warning-soft: #fff6db;
+  --success-soft: #e3f4ec;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgb(16 24 22 / 6%), 0 4px 12px rgb(16 24 22 / 5%);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  margin: 0 0 0.5rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+a {
+  color: var(--jade-700);
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+// ---------- Layout ----------
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 4rem;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.spacer {
+  flex: 1;
+}
+
+// ---------- Forms ----------
+label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 0.25rem;
+}
+
+.field {
+  margin-bottom: 0.9rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+
+  &:focus {
+    outline: 2px solid var(--jade-600);
+    outline-offset: 1px;
+  }
+}
+
+input[type='checkbox'] {
+  width: auto;
+}
+
+.checkbox {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin-top: 0.2rem;
+}
+
+// ---------- Buttons ----------
+button,
+.button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--jade-700);
+  background: var(--jade-700);
+  color: #fff;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  &:hover:not(:disabled) {
+    background: var(--jade-900);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &.secondary {
+    background: #fff;
+    color: var(--jade-700);
+
+    &:hover:not(:disabled) {
+      background: var(--jade-50);
+    }
+  }
+
+  &.danger {
+    background: #fff;
+    color: var(--danger);
+    border-color: var(--danger);
+
+    &:hover:not(:disabled) {
+      background: var(--danger-soft);
+    }
+  }
+
+  &.link {
+    background: none;
+    border: none;
+    padding: 0.2rem 0.35rem;
+    color: var(--jade-700);
+    font-weight: 500;
+
+    &:hover:not(:disabled) {
+      background: var(--jade-50);
+    }
+  }
+
+  &.small {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.85rem;
+  }
+}
+
+// ---------- Tables ----------
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+}
+
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tr.selected td {
+  background: var(--jade-50);
+}
+
+// ---------- Messages ----------
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--jade-100);
+  color: var(--jade-900);
+
+  &.low {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  &.out {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  &.grey {
+    background: #eef1f0;
+    color: var(--ink-soft);
+  }
+}
+
+.notice {
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 1rem;
+  background: var(--jade-50);
+  border: 1px solid var(--jade-100);
+
+  &.error {
+    background: var(--danger-soft);
+    border-color: #f5c2bc;
+    color: var(--danger);
+  }
+
+  &.warning {
+    background: var(--warning-soft);
+    border-color: #f1dc9c;
+    color: var(--warning);
+  }
+}
+
+.empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--ink-soft);
+}
+
+// ---------- Toasts ----------
+.toasts {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  z-index: 1000;
+  max-width: min(420px, calc(100vw - 2rem));
+}
+
+.toast {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0.7rem 0.9rem;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  background: var(--success-soft);
+  border: 1px solid var(--jade-100);
+
+  &--error {
+    background: var(--danger-soft);
+    border-color: #f5c2bc;
+    color: var(--danger);
+  }
+
+  &--warning {
+    background: var(--warning-soft);
+    border-color: #f1dc9c;
+    color: var(--warning);
+  }
+}
+
+// ---------- Stat tiles ----------
+.stat {
+  .label {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+
+  .value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------- Auth pages ----------
+.auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: linear-gradient(160deg, var(--jade-50), var(--page) 60%);
+
+  .card {
+    width: min(400px, 100%);
+    padding: 1.75rem;
+  }
+
+  .brand {
+    font-weight: 800;
+    color: var(--jade-700);
+    font-size: 1.3rem;
+    margin-bottom: 0.25rem;
+  }
+}

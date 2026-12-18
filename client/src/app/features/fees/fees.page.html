@@ -1,0 +1,158 @@
+<div class="page">
+  @if (!shops.selected()) {
+    <app-no-shop />
+  } @else {
+    <div class="page-header">
+      <div>
+        <h1>Fees</h1>
+        <p class="muted">
+          The Etsy fee rates for {{ shops.selected()!.name }}. When Etsy changes a fee, add a new schedule from that date:
+          older orders keep the rates they really paid.
+        </p>
+      </div>
+      <button type="button" (click)="startNew()" [disabled]="!defaults()">+ New fee schedule</button>
+    </div>
+
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="layout">
+      <div>
+        <div class="card">
+          <h2>Fee schedules</h2>
+          @if (schedules().length === 0) {
+            <p class="muted">None yet, so Etsy's standard rates are used for every order:</p>
+            @if (defaults(); as d) {
+              <table>
+                <tbody>
+                  @for (f of fields; track f.key) {
+                    <tr>
+                      <td>{{ f.label }}</td>
+                      <td class="num">{{ f.kind === 'percent' ? ratePercent(d[f.key]) + '%' : d[f.key] }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          } @else {
+            <table>
+              <thead><tr><th>From</th><th class="num">Transaction</th><th class="num">Processing</th><th>Note</th><th></th></tr></thead>
+              <tbody>
+                @for (s of schedules(); track s.id) {
+                  <tr [class.selected]="s.id === editingId()">
+                    <td>{{ s.effectiveFrom }}</td>
+                    <td class="num">{{ ratePercent(s.rates.transactionFeeRate) }}%</td>
+                    <td class="num">{{ ratePercent(s.rates.processingFeeRate) }}% + {{ cad(s.rates.processingFeeFixedCad) }}</td>
+                    <td class="small muted">{{ s.note }}</td>
+                    <td class="num">
+                      <button type="button" class="link small" (click)="edit(s)">Edit</button>
+                      <button type="button" class="link small" (click)="remove(s)">Delete</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+
+        @if (editingId() !== null) {
+          <form class="card" (ngSubmit)="save()" #feeForm="ngForm">
+            <h2>{{ editingId() === 'new' ? 'New fee schedule' : 'Edit fee schedule' }}</h2>
+            <div class="grid">
+              <div class="field">
+                <label for="f-from">Applies to orders from</label>
+                <input id="f-from" name="effectiveFrom" type="date" required [(ngModel)]="form.effectiveFrom" />
+              </div>
+              <div class="field">
+                <label for="f-note">Note</label>
+                <input id="f-note" name="note" maxlength="500" [(ngModel)]="form.note" placeholder="e.g. Etsy raised the transaction fee" />
+              </div>
+            </div>
+            @for (f of fields; track f.key) {
+              <div class="field">
+                <label [for]="'f-' + f.key">{{ f.label }}</label>
+                <div class="rate-input">
+                  <input [id]="'f-' + f.key" [name]="f.key" type="number" min="0" step="any" required [(ngModel)]="form.rates[f.key]" />
+                  <span>{{ f.kind === 'percent' ? '%' : '$' }}</span>
+                </div>
+                <div class="hint">{{ f.hint }}</div>
+              </div>
+            }
+            <div class="row">
+              <button type="submit" [disabled]="busy() || feeForm.invalid">Save</button>
+              <button type="button" class="secondary" (click)="editingId.set(null)">Cancel</button>
+            </div>
+          </form>
+        }
+      </div>
+
+      <div class="card">
+        <h2>What would I really earn?</h2>
+        <p class="small muted">Try a price. Uses the fee schedule for that date and the product's material cost.</p>
+        <form (ngSubmit)="calculate()">
+          <div class="field">
+            <label for="c-product">Product</label>
+            <select id="c-product" name="productId" [(ngModel)]="calc.productId">
+              <option [ngValue]="null">No product (fees only)</option>
+              @for (p of products(); track p.id) {
+                <option [ngValue]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label for="c-price">Price ({{ shops.selected()!.currencyCode }})</label>
+              <input id="c-price" name="unitPrice" type="number" min="0" step="any" [(ngModel)]="calc.unitPrice" />
+            </div>
+            <div class="field">
+              <label for="c-qty">Quantity</label>
+              <input id="c-qty" name="quantity" type="number" min="1" [(ngModel)]="calc.quantity" />
+            </div>
+            <div class="field">
+              <label for="c-ship">Shipping charged</label>
+              <input id="c-ship" name="shippingCharged" type="number" min="0" step="any" [(ngModel)]="calc.shippingCharged" />
+            </div>
+            <div class="field">
+              <label for="c-label">Postage label (CAD)</label>
+              <input id="c-label" name="shippingLabelCostCad" type="number" min="0" step="any" [(ngModel)]="calc.shippingLabelCostCad" />
+            </div>
+            <div class="field">
+              <label for="c-discount">Discount</label>
+              <input id="c-discount" name="discountAmount" type="number" min="0" step="any" [(ngModel)]="calc.discountAmount" />
+            </div>
+            <div class="field">
+              <label for="c-tax">Sales tax collected</label>
+              <input id="c-tax" name="salesTax" type="number" min="0" step="any" [(ngModel)]="calc.salesTax" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="checkbox"><input type="checkbox" name="offsite" [(ngModel)]="calc.isOffsiteAdsSale" /> Sale came from an Offsite Ad</label>
+          </div>
+          <button type="submit">Calculate</button>
+        </form>
+
+        @if (previewError()) {
+          <div class="notice error" style="margin-top: 1rem">{{ previewError() }}</div>
+        }
+
+        @if (preview(); as p) {
+          <table class="breakdown" style="margin-top: 1rem">
+            <tbody>
+              <tr><td>Revenue</td><td class="num">{{ cad(p.revenueCad) }}</td></tr>
+              @for (fee of p.fees; track fee.type) {
+                <tr><td [title]="fee.explanation">− {{ fee.type }} fee<div class="hint">{{ fee.explanation }}</div></td><td class="num">{{ cad(-fee.amountCad) }}</td></tr>
+              }
+              <tr><td>− Materials</td><td class="num">{{ cad(-p.materialCostCad) }}</td></tr>
+              <tr><td>− Postage</td><td class="num">{{ cad(-p.shippingLabelCostCad) }}</td></tr>
+              <tr class="total"><td>True profit ({{ percent(p.marginPercent) }})</td><td class="num">{{ cad(p.profitCad) }}</td></tr>
+            </tbody>
+          </table>
+          @if (p.rateToCad !== 1) {
+            <p class="hint">Converted at 1 {{ shops.selected()!.currencyCode }} = {{ p.rateToCad }} CAD (Bank of Canada).</p>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

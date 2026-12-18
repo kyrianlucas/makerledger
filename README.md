@@ -14,6 +14,7 @@ ASP.NET Core Web API (.NET 10) · Entity Framework Core · SQL Server (Docker) �
 src/MakerLedger.Core            Business logic (entities, fee engine). No database code.
 src/MakerLedger.Infrastructure  Database, CSV import, external services.
 src/MakerLedger.Api             The web API that the Angular app calls.
+client/                         The Angular web app.
 tests/                          xUnit tests.
 ```
 
@@ -62,6 +63,17 @@ tests/                          xUnit tests.
    - <http://localhost:5101/swagger> opens **Swagger UI**, where you can try every endpoint.
 
 When the API starts in Development, it automatically creates or upgrades the database (EF Core migrations) and, if you set a demo password, creates the demo user and its demo shops.
+
+6. **Start the web app** (needs [Node.js](https://nodejs.org/) 22, 24 or 26), in a second terminal, while the API keeps running:
+
+   ```powershell
+   cd client
+   npm install
+   npm start
+   ```
+
+   Open <http://localhost:4200>, log in as the demo user or create an account, and try importing a file from [`samples/`](samples/).
+   More detail in [`client/README.md`](client/README.md).
 
 ## Logging in
 

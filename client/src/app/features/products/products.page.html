@@ -1,0 +1,190 @@
+<div class="page">
+  @if (!shops.selected()) {
+    <app-no-shop />
+  } @else {
+    <div class="page-header">
+      <div>
+        <h1>Products</h1>
+        <p class="muted">What {{ shops.selected()!.name }} sells. The SKU must match the SKU in your Etsy listing, so imports can find it.</p>
+      </div>
+      <div class="row">
+        <label class="checkbox"><input type="checkbox" [checked]="showArchived()" (change)="showArchived.set(!showArchived())" /> Show archived</label>
+        <button type="button" (click)="startNew()">+ New product</button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="layout">
+      <div class="card">
+        @if (products().length === 0) {
+          <div class="empty">No products yet. Add one, or import a CSV and add the items it lists as unmatched.</div>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>SKU</th><th>Type</th><th class="num">Stock</th><th class="num">Materials / unit</th></tr>
+              </thead>
+              <tbody>
+                @for (p of products(); track p.id) {
+                  <tr [class.selected]="p.id === selectedId()" (click)="select(p)">
+                    <td>
+                      {{ p.name }}
+                      @if (!p.isActive) { <span class="badge grey">archived</span> }
+                    </td>
+                    <td><code>{{ p.sku ?? '-' }}</code></td>
+                    <td class="small">
+                      {{ p.stockMode === 'MadeAhead' ? 'Made ahead' : p.stockMode === 'MadeToOrder' ? 'Made to order' : 'Digital' }}
+                    </td>
+                    <td class="num">
+                      {{ p.stockQuantity ?? '-' }}
+                      @if (p.isLowStock) {
+                        <span class="badge" [class.low]="(p.stockQuantity ?? 0) > 0" [class.out]="(p.stockQuantity ?? 0) <= 0">
+                          {{ (p.stockQuantity ?? 0) > 0 ? 'Low' : 'Out' }}
+                        </span>
+                      }
+                    </td>
+                    <td class="num">{{ p.kind === 'Digital' ? '-' : cad(p.materialCostPerUnitCad) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      @if (selectedId() !== null) {
+        <div>
+          <form class="card" (ngSubmit)="save()" #form="ngForm">
+            <h2>{{ selectedId() === 'new' ? 'New product' : 'Edit product' }}</h2>
+
+            <div class="field">
+              <label for="p-name">Name</label>
+              <input id="p-name" name="name" required maxlength="200" [(ngModel)]="draft.name" />
+            </div>
+            <div class="grid">
+              <div class="field">
+                <label for="p-sku">SKU</label>
+                <input id="p-sku" name="sku" maxlength="64" [(ngModel)]="draft.sku" placeholder="JBW-CLASSIC" />
+              </div>
+              <div class="field">
+                <label for="p-listing">Etsy listing ID</label>
+                <input id="p-listing" name="etsyListingId" type="number" min="1" [(ngModel)]="draft.etsyListingId" />
+                <div class="hint">Optional. Filled in automatically when an import matches the SKU.</div>
+              </div>
+            </div>
+
+            @if (selectedId() === 'new') {
+              <div class="field">
+                <label for="p-kind">Type</label>
+                <select id="p-kind" name="kind" [(ngModel)]="draft.kind">
+                  <option value="Physical">Physical (made and shipped)</option>
+                  <option value="Digital">Digital (download, no stock)</option>
+                </select>
+              </div>
+            }
+
+            @if (draft.kind === 'Physical') {
+              <div class="grid">
+                @if (selectedId() === 'new') {
+                  <div class="field">
+                    <label for="p-stock">In stock now</label>
+                    <input id="p-stock" name="stockQuantity" type="number" min="0" [(ngModel)]="draft.stockQuantity" />
+                    <div class="hint">Leave empty if you make it to order: sales then use up its materials instead.</div>
+                  </div>
+                }
+                <div class="field">
+                  <label for="p-threshold">Warn when stock is at or below</label>
+                  <input id="p-threshold" name="lowStockThreshold" type="number" min="0" [(ngModel)]="draft.lowStockThreshold" />
+                </div>
+              </div>
+
+              <h3>Recipe (materials in one unit)</h3>
+              @if (materials().length === 0) {
+                <p class="small muted">Add materials first (Materials page), then list what one product uses.</p>
+              }
+              @for (line of draft.materials; track $index) {
+                <div class="recipe-line">
+                  <select [name]="'material' + $index" [(ngModel)]="line.materialId" aria-label="Material">
+                    @for (m of materials(); track m.id) {
+                      <option [ngValue]="m.id">{{ m.name }} ({{ cad(m.unitCostCad) }} / {{ m.unit }})</option>
+                    }
+                  </select>
+                  <input [name]="'qty' + $index" type="number" min="0.001" step="any" required [(ngModel)]="line.quantityPerUnit" aria-label="Quantity per unit" />
+                  <button type="button" class="link" (click)="removeRecipeLine($index)" aria-label="Remove material">✕</button>
+                </div>
+              }
+              <div class="row">
+                @if (draft.materials.length < materials().length) {
+                  <button type="button" class="secondary small" (click)="addRecipeLine()">+ Add material</button>
+                }
+                <span class="spacer"></span>
+                <span class="small">Materials per unit: <strong>{{ cad(recipeCost()) }}</strong></span>
+              </div>
+            }
+
+            @if (selectedId() !== 'new') {
+              <div class="field" style="margin-top: 1rem">
+                <label class="checkbox"><input type="checkbox" name="isActive" [(ngModel)]="draft.isActive" /> Active (uncheck to archive)</label>
+              </div>
+            }
+
+            <div class="row" style="margin-top: 1rem">
+              <button type="submit" [disabled]="busy() || form.invalid">Save</button>
+              <button type="button" class="secondary" (click)="selectedId.set(null)">Close</button>
+              <span class="spacer"></span>
+              @if (selected(); as p) {
+                <button type="button" class="danger small" (click)="remove(p)" [disabled]="busy()">Delete</button>
+              }
+            </div>
+          </form>
+
+          @if (selected(); as p) {
+            @if (p.kind === 'Physical') {
+              <div class="card">
+                <h2>Stock</h2>
+                <p class="small muted">
+                  @if (p.stockMode === 'MadeAhead') {
+                    {{ p.stockQuantity }} in stock{{ p.stockCountedOn ? ', last counted ' + p.stockCountedOn : '' }}.
+                    Sales take units off the shelf. "I made" moves materials into finished products.
+                  } @else {
+                    Made to order: each sale uses up its recipe's materials. Count it to start tracking finished units instead.
+                  }
+                </p>
+                <div class="grid">
+                  <div class="field">
+                    <label for="s-qty">Quantity</label>
+                    <input id="s-qty" type="number" min="0" [(ngModel)]="stock.quantity" />
+                  </div>
+                  <div class="field">
+                    <label for="s-date">Counted on</label>
+                    <input id="s-date" type="date" [(ngModel)]="stock.countedOn" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="s-note">Note (optional)</label>
+                  <input id="s-note" maxlength="500" [(ngModel)]="stock.note" />
+                </div>
+                <div class="row">
+                  <button type="button" (click)="adjust('Count')" [disabled]="busy()" title="Set stock to exactly this number">Set count</button>
+                  @if (p.stockMode === 'MadeAhead') {
+                    <button type="button" class="secondary" (click)="adjust('Restock')" [disabled]="busy() || stock.quantity < 1">Add</button>
+                    <button type="button" class="secondary" (click)="adjust('Make')" [disabled]="busy() || stock.quantity < 1"
+                      title="Adds finished units and uses up their materials">I made these</button>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="card">
+              <h2>Stock history</h2>
+              <app-stock-history [movements]="history()" />
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
