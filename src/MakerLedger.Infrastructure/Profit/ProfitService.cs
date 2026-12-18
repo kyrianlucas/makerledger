@@ -47,17 +47,7 @@ public sealed class ProfitService(MakerLedgerDbContext db, IExchangeRateProvider
             .SingleOrDefaultAsync(o => o.Id == orderId, ct)
             ?? throw new InvalidProfitRequestException($"Order {orderId} doesn't exist.");
 
-        var scenario = new ProfitScenario(
-            order.OrderDate,
-            order.CurrencyCode,
-            order.Items.Select(i => new ScenarioLine(i.ProductId, i.Quantity, i.UnitPrice)).ToList(),
-            order.DiscountAmount,
-            order.ShippingCharged,
-            order.SalesTax,
-            order.IsOffsiteAdsSale,
-            order.ShippingLabelCostCad ?? 0m);
-
-        return await CalculateAsync(order.ShopId, scenario, ct);
+        return await CalculateAsync(order.ShopId, ToScenario(order), ct);
     }
 
     public async Task<ProfitBreakdown> CalculateAsync(int shopId, ProfitScenario scenario, CancellationToken ct = default)
@@ -82,7 +72,21 @@ public sealed class ProfitService(MakerLedgerDbContext db, IExchangeRateProvider
             throw new InvalidProfitRequestException(ex.Message);
         }
 
-        var input = new FeeCalculationInput
+        try
+        {
+            return FeeCalculator.Calculate(ToInput(scenario, materialCostCad, rates, rateToCad, usdToCad));
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InvalidProfitRequestException(ex.Message);
+        }
+    }
+
+    /// <summary>Turns an order (or what-if) into fee-engine input. Shared with the reports, so both always agree.</summary>
+    public static FeeCalculationInput ToInput(ProfitScenario scenario, decimal materialCostCad, FeeRates rates, decimal rateToCad, decimal usdToCad)
+    {
+        ArgumentNullException.ThrowIfNull(scenario);
+        return new FeeCalculationInput
         {
             CurrencyCode = scenario.CurrencyCode.ToUpperInvariant(),
             ItemsSubtotal = scenario.Lines.Sum(l => l.UnitPrice * l.Quantity) - scenario.DiscountAmount,
@@ -96,15 +100,21 @@ public sealed class ProfitService(MakerLedgerDbContext db, IExchangeRateProvider
             UsdToCad = usdToCad,
             Rates = rates,
         };
+    }
 
-        try
-        {
-            return FeeCalculator.Calculate(input);
-        }
-        catch (ArgumentException ex)
-        {
-            throw new InvalidProfitRequestException(ex.Message);
-        }
+    /// <summary>The order's values as a scenario (the same shape the price checker uses).</summary>
+    public static ProfitScenario ToScenario(Order order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        return new ProfitScenario(
+            order.OrderDate,
+            order.CurrencyCode,
+            order.Items.Select(i => new ScenarioLine(i.ProductId, i.Quantity, i.UnitPrice)).ToList(),
+            order.DiscountAmount,
+            order.ShippingCharged,
+            order.SalesTax,
+            order.IsOffsiteAdsSale,
+            order.ShippingLabelCostCad ?? 0m);
     }
 
     /// <summary>Materials used = for each line, quantity x the product's recipe cost. Lines with no product cost nothing.</summary>

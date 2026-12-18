@@ -4,6 +4,7 @@ using MakerLedger.Infrastructure.Health;
 using MakerLedger.Infrastructure.Importing;
 using MakerLedger.Infrastructure.Inventory;
 using MakerLedger.Infrastructure.Persistence;
+using MakerLedger.Infrastructure.Reports;
 using MakerLedger.Infrastructure.Profit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -43,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IExchangeRateProvider, CachedExchangeRateProvider>();
         services.AddScoped<ProfitService>();
         services.AddScoped<InventoryService>();
+        services.AddScoped<ReportService>();
         services.AddScoped<OrderImporter>();
 
         return services;

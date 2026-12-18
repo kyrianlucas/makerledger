@@ -50,6 +50,70 @@ public sealed class CachedExchangeRateProvider(MakerLedgerDbContext db, BankOfCa
                    $"The Bank of Canada has no {currency} to CAD rate on or in the {LookBackDays} days before {onDate:yyyy-MM-dd}.");
     }
 
+    public async Task<IReadOnlyDictionary<DateOnly, decimal>> GetDailyRatesToCadAsync(
+        string currencyCode, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(currencyCode);
+        var currency = currencyCode.Trim().ToUpperInvariant();
+        var (from, to) = (fromDate, toDate);
+        var days = Enumerable.Range(0, Math.Max(0, to.DayNumber - from.DayNumber + 1)).Select(from.AddDays).ToList();
+
+        if (currency == ReportingCurrency.Code)
+        {
+            return days.ToDictionary(d => d, _ => 1m);
+        }
+
+        var result = await FillFromStoredAsync(currency, from, to, days, cancellationToken);
+
+        // Only days up to today can have a published rate: don't call the bank again for future days.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (days.Any(d => d <= today && !result.ContainsKey(d)))
+        {
+            try
+            {
+                var fetched = await bankOfCanada.GetDailyRatesAsync(currency, from.AddDays(-LookBackDays), to, cancellationToken);
+                await SaveNewRatesAsync(currency, fetched, cancellationToken);
+                result = await FillFromStoredAsync(currency, from, to, days, cancellationToken);
+            }
+            catch (HttpRequestException)
+            {
+                // Bank unreachable: return what we have; the report lists the orders it couldn't value.
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Each day gets the latest stored rate on or before it, at most LookBackDays old (weekends use Friday's).</summary>
+    private async Task<Dictionary<DateOnly, decimal>> FillFromStoredAsync(
+        string currency, DateOnly from, DateOnly to, List<DateOnly> days, CancellationToken ct)
+    {
+        var stored = await db.ExchangeRates
+            .Where(r => r.CurrencyCode == currency && r.Date >= from.AddDays(-LookBackDays) && r.Date <= to)
+            .OrderBy(r => r.Date)
+            .Select(r => new { r.Date, r.RateToCad })
+            .ToListAsync(ct);
+
+        var result = new Dictionary<DateOnly, decimal>();
+        var next = 0;
+        (DateOnly Date, decimal Rate)? latest = null;
+        foreach (var day in days)
+        {
+            while (next < stored.Count && stored[next].Date <= day)
+            {
+                latest = (stored[next].Date, stored[next].RateToCad);
+                next++;
+            }
+
+            if (latest is { } l && day.DayNumber - l.Date.DayNumber <= LookBackDays)
+            {
+                result[day] = l.Rate;
+            }
+        }
+
+        return result;
+    }
+
     private Task<decimal?> FindStoredRateAsync(string currency, DateOnly date, CancellationToken ct) =>
         db.ExchangeRates
             .Where(r => r.CurrencyCode == currency && r.Date <= date && r.Date >= date.AddDays(-LookBackDays))

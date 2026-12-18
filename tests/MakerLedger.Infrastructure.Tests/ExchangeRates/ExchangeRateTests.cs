@@ -114,4 +114,40 @@ public class ExchangeRateTests
         await Assert.ThrowsAsync<ExchangeRateUnavailableException>(
             () => provider.GetRateToCadAsync("USD", new DateOnly(2026, 12, 11)));
     }
+
+    [Fact]
+    public async Task Range_GivesEveryDay_WithOneCallToTheBank()
+    {
+        var (provider, handler, _) = Create();
+
+        var days = await provider.GetDailyRatesToCadAsync("USD", new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 13));
+
+        Assert.Equal([1.4378m, 1.4371m, 1.4371m, 1.4371m], days.OrderBy(d => d.Key).Select(d => d.Value)); // Thu, Fri, then Fri's rate for the weekend
+        Assert.Equal(1, handler.Calls);
+
+        await provider.GetDailyRatesToCadAsync("USD", new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 13));
+        Assert.Equal(1, handler.Calls); // second time: all from the database
+    }
+
+    [Fact]
+    public async Task Range_LeavesOutDaysWithNoRate_AndNeverThrowsWhenTheBankIsDown()
+    {
+        var (provider, _, _) = Create(HttpStatusCode.ServiceUnavailable, "");
+
+        var days = await provider.GetDailyRatesToCadAsync("USD", new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 13));
+
+        Assert.Empty(days);
+    }
+
+    [Fact]
+    public async Task Range_Cad_IsAlwaysOne()
+    {
+        var (provider, handler, _) = Create();
+
+        var days = await provider.GetDailyRatesToCadAsync("CAD", new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
+
+        Assert.Equal(31, days.Count);
+        Assert.All(days.Values, v => Assert.Equal(1m, v));
+        Assert.Equal(0, handler.Calls);
+    }
 }

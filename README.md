@@ -129,6 +129,24 @@ Each product is one of three kinds, and a sale affects stock differently:
 | `GET /api/shops/{id}/stock/alerts` | Everything low or out right now |
 | `GET /api/shops/{id}/stock/movements` | Stock history, newest first (`?productId=` / `?materialId=`) |
 
+## Reports
+
+All money is in CAD. Leave out `shopId` to combine **all your shops**. `from`/`to` are inclusive (`yyyy-MM-dd`) and default to the last 12 months.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/reports/summary` | Orders, units, revenue, fees (split by type), materials, postage, profit, margin |
+| `GET /api/reports/profit-over-time?groupBy=Day\|Week\|Month` | Revenue vs profit per period. Weeks start Monday; empty periods show as zeros so charts don't skip them |
+| `GET /api/reports/products` | Every product ranked by margin, plus the best and worst 5 |
+
+How the numbers are made:
+- **Same engine as single-order profit.** Every order goes through the same fee calculator, and a test checks the report agrees with valuing orders one by one, to the cent.
+- **Fast for a year of orders.** Data loads in a few queries, and exchange rates are fetched **once per currency for the whole range**, not once per order.
+- **Splitting an order between products.** Fees, shipping income and postage belong to the whole order, so they're shared by each item's share of the price. Materials stay with their own item. Rounding leftovers go to the last item, so products always add up exactly to the order.
+- **Items with no matching product** still appear in the full list, by SKU or name, so no sale is hidden. They're left out of Best and Worst: their material cost is unknown, so their margin looks better than it is.
+- **If an exchange rate is missing** (the Bank of Canada is down), those orders are left out and the report says how many, instead of failing.
+- **Known simplification:** material cost uses each product's *current* recipe and material prices. If you change a price, old reports change too. Saving the cost on each order at import time is on the "what I'd build next" list.
+
 ## Database changes (EF Core migrations)
 
 The `dotnet-ef` tool is pinned in `dotnet-tools.json`. Run `dotnet tool restore` once after cloning. Then, whenever you change an entity:

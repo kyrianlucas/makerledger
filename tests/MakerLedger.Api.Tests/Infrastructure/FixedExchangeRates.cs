@@ -8,10 +8,22 @@ public sealed class FixedExchangeRates : IExchangeRateProvider
     public const decimal UsdToCad = 1.38m;
 
     public Task<decimal> GetRateToCadAsync(string currencyCode, DateOnly onDate, CancellationToken cancellationToken = default) =>
-        currencyCode.ToUpperInvariant() switch
-        {
-            "CAD" => Task.FromResult(1m),
-            "USD" => Task.FromResult(UsdToCad),
-            _ => throw new ExchangeRateUnavailableException($"No test rate for {currencyCode}."),
-        };
+        Task.FromResult(Rate(currencyCode) ?? throw new ExchangeRateUnavailableException($"No test rate for {currencyCode}."));
+
+    public Task<IReadOnlyDictionary<DateOnly, decimal>> GetDailyRatesToCadAsync(
+        string currencyCode, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken = default)
+    {
+        var rate = Rate(currencyCode);
+        IReadOnlyDictionary<DateOnly, decimal> days = rate is null
+            ? new Dictionary<DateOnly, decimal>()
+            : Enumerable.Range(0, toDate.DayNumber - fromDate.DayNumber + 1).ToDictionary(i => fromDate.AddDays(i), _ => rate.Value);
+        return Task.FromResult(days);
+    }
+
+    private static decimal? Rate(string currencyCode) => currencyCode.ToUpperInvariant() switch
+    {
+        "CAD" => 1m,
+        "USD" => UsdToCad,
+        _ => null,
+    };
 }
