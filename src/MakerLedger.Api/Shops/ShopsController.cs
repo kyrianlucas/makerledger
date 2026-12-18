@@ -4,6 +4,7 @@ using MakerLedger.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using MakerLedger.Api.Live;
 
 namespace MakerLedger.Api.Shops;
 
@@ -15,6 +16,7 @@ namespace MakerLedger.Api.Shops;
 [ApiController]
 [Route("api/shops")]
 [Authorize]
+[LiveUpdates(LiveArea.Shops)]
 public sealed class ShopsController(MakerLedgerDbContext db) : ControllerBase
 {
     private IQueryable<Shop> OwnedShops() => db.Shops.Where(s => s.OwnerId == User.GetUserId());

@@ -1,5 +1,6 @@
 using MakerLedger.Api.Auth;
 using MakerLedger.Api.Development;
+using MakerLedger.Api.Live;
 using MakerLedger.Infrastructure;
 using MakerLedger.Infrastructure.Health;
 
@@ -12,6 +13,11 @@ builder.Services.AddControllers()
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddMakerLedgerAuth(builder.Environment);
+
+// SignalR: the live connection that pushes "something changed" and stock alerts to open browser tabs.
+builder.Services.AddSignalR()
+    .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddSingleton<LiveNotifier>();
 
 // Health checks: "sqlserver" proves the database server is reachable.
 builder.Services.AddHealthChecks()
@@ -35,6 +41,7 @@ app.UseAuthorization();  // are you allowed? (checks [Authorize])
 
 app.MapMakerLedgerAuth();
 app.MapControllers();
+app.MapHub<LiveHub>(LiveHub.Path); // the live connection, for logged-in users only
 
 // GET /health    -> is the API process alive? (runs no checks, so it never touches the database)
 // GET /health/db -> can the API reach SQL Server?

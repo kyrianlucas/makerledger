@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Material, StockMovement } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { describeError } from '../../core/errors';
+import { LiveService, describeAlert } from '../../core/live.service';
 import { formatCad, todayIso } from '../../core/format';
 import { ShopContext } from '../../core/shop-context.service';
 import { ToastService } from '../../core/toast.service';
@@ -168,6 +169,7 @@ export class MaterialsPage {
   protected readonly shops = inject(ShopContext);
   private readonly api = inject(ApiService);
   private readonly toasts = inject(ToastService);
+  private readonly live = inject(LiveService);
 
   protected readonly materials = signal<Material[]>([]);
   protected readonly history = signal<StockMovement[]>([]);
@@ -252,7 +254,10 @@ export class MaterialsPage {
         note: this.stock.note.trim() || null,
       });
       this.toasts.show(`${material.name}: ${result.item.stockQuantity} ${material.unit} in stock.`);
-      for (const a of result.newAlerts) this.toasts.show(`${a.name} is running low (${a.quantity} ${a.unit} left).`, 'warning');
+      // Live updates already show these (in every tab); only show them here when live updates are off.
+      if (this.live.status() !== 'live') {
+        for (const a of result.newAlerts) this.toasts.show(describeAlert(a), 'warning', 10_000);
+      }
       await this.load(shop.id);
       this.select(result.item);
     });

@@ -258,6 +258,34 @@ export interface SummaryReport {
   feesByType: Partial<Record<FeeType, number>>;
 }
 
+export type ReportGrouping = 'Day' | 'Week' | 'Month';
+
+export interface TimePoint {
+  periodStart: string;
+  totals: ProfitTotals;
+}
+
+export interface TimeSeriesReport {
+  scope: ReportScope;
+  groupBy: ReportGrouping;
+  points: TimePoint[];
+}
+
+export interface ProductMargin {
+  productId: number | null;
+  shopId: number | null;
+  name: string;
+  sku: string | null;
+  totals: ProfitTotals;
+}
+
+export interface ProductMarginReport {
+  scope: ReportScope;
+  products: ProductMargin[];
+  best: ProductMargin[];
+  worst: ProductMargin[];
+}
+
 // ---------- Errors ----------
 /** ASP.NET Core "problem details": the shape of every 4xx error. */
 export interface ProblemDetails {

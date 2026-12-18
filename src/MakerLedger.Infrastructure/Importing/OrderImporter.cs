@@ -22,7 +22,10 @@ public sealed record ImportReport(
     int ItemsAdded,
     IReadOnlyList<UnmatchedItem> UnmatchedItems,
     IReadOnlyList<ImportProblem> Problems,
-    IReadOnlyList<StockAlert> NewStockAlerts);
+    IReadOnlyList<StockAlert> NewStockAlerts) : IRaisesStockAlerts
+{
+    IReadOnlyList<StockAlert> IRaisesStockAlerts.RaisedAlerts => NewStockAlerts;
+}
 
 /// <summary>Thrown when two imports for the same shop collide; the API answers 409 and the user can simply retry.</summary>
 public sealed class ConcurrentImportException(string message, Exception inner) : Exception(message, inner);

@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { describeError } from '../core/errors';
+import { LiveService } from '../core/live.service';
 import { ShopContext } from '../core/shop-context.service';
 import { ToastService } from '../core/toast.service';
 
@@ -32,6 +33,10 @@ import { ToastService } from '../core/toast.service';
             </select>
           </label>
         }
+
+        <span class="live small" [class.live--on]="live.status() === 'live'" role="status" [title]="liveHint[live.status()]">
+          <span class="dot" aria-hidden="true"></span>{{ liveLabel[live.status()] }}
+        </span>
 
         <span class="user small" [title]="auth.userEmail() ?? ''">{{ auth.userEmail() }}</span>
         <button type="button" class="secondary small" (click)="logout()" [title]="'Logged in as ' + (auth.userEmail() ?? '')">Log out</button>
@@ -96,6 +101,22 @@ import { ToastService } from '../core/toast.service';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .live {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: #cfe6de;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+    }
+    .live--on .dot {
+      background: #6ee7b7;
+      border-color: #6ee7b7;
+    }
     /* On narrower screens, drop the email so the bar stays on one line (it's still in the tooltip of Log out). */
     @media (max-width: 1180px) {
       .user {
@@ -114,9 +135,10 @@ import { ToastService } from '../core/toast.service';
     }
   `,
 })
-export class Shell implements OnInit {
+export class Shell implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly shops = inject(ShopContext);
+  protected readonly live = inject(LiveService);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
 
@@ -131,7 +153,17 @@ export class Shell implements OnInit {
     { path: '/shops', label: 'Shops' },
   ];
 
+  /** Shown as text next to the dot, so the state never depends on colour alone. */
+  protected readonly liveLabel = { live: 'Live', connecting: 'Connecting…', reconnecting: 'Reconnecting…', offline: 'Offline' };
+  protected readonly liveHint = {
+    live: 'Live updates are on: changes and stock alerts appear here straight away.',
+    connecting: 'Starting live updates…',
+    reconnecting: 'Lost the live connection; trying again. Pages still work.',
+    offline: 'Live updates are off. Pages still work; refresh to see changes made elsewhere.',
+  };
+
   async ngOnInit(): Promise<void> {
+    void this.live.start();
     try {
       await this.shops.refresh();
     } catch (error) {
@@ -139,11 +171,16 @@ export class Shell implements OnInit {
     }
   }
 
+  ngOnDestroy(): void {
+    void this.live.stop();
+  }
+
   protected selectShop(event: Event): void {
     this.shops.select(Number((event.target as HTMLSelectElement).value));
   }
 
   protected async logout(): Promise<void> {
+    await this.live.stop();
     try {
       await this.auth.logout();
     } catch {

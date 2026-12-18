@@ -159,6 +159,27 @@ How the numbers are made:
 - **If an exchange rate is missing** (the Bank of Canada is down), those orders are left out and the report says how many, instead of failing.
 - **Known simplification:** material cost uses each product's *current* recipe and material prices. If you change a price, old reports change too. Saving the cost on each order at import time is on the "what I'd build next" list.
 
+## Live dashboard (SignalR)
+
+The dashboard shows revenue vs true profit over time, the best and worst products by margin, and what's running low.
+It **updates by itself**: import a CSV or count stock in one tab, and every other tab you have open reloads its numbers
+and shows a toast like *"Clasp is running low: 2 piece left (Jade & Hour)"*.
+
+How it works:
+- The browser keeps one **SignalR** connection open to `/hubs/live` (WebSockets, with fallbacks). Only logged-in users
+  can connect; the login cookie is checked when the connection starts.
+- The server only **pushes**; the browser can't call anything through the hub, so it can't be used to change data.
+- Messages go to **your own tabs only** (`Clients.User(userId)`), never to other users.
+- One filter, `[LiveUpdates(area)]` on each controller, sends the messages after any successful change, so no endpoint can forget to:
+  - `dataChanged` `{ shopId, area }`: pages reload what they show;
+  - `stockAlerts` `{ shopId, alerts }`: when the change pushed something to or below its low-stock threshold.
+- A live message is an extra, never the main result: if sending fails, the change is still saved and the request still succeeds.
+- If the connection drops, the browser keeps retrying (quickly at first, then every 30 seconds), shows
+  *Reconnecting…* in the top bar, and reloads the dashboard when it's back in case it missed something.
+
+The charts are plain SVG/HTML (no chart library): two lines on one money axis with direct labels, a crosshair tooltip
+you can also move with the arrow keys, a **Show table** view with every number, and colours checked for colour-blind safety.
+
 ## Database changes (EF Core migrations)
 
 The `dotnet-ef` tool is pinned in `dotnet-tools.json`. Run `dotnet tool restore` once after cloning. Then, whenever you change an entity:

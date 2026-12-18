@@ -6,6 +6,7 @@ using MakerLedger.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using MakerLedger.Api.Live;
 
 namespace MakerLedger.Api.Inventory;
 
@@ -13,6 +14,7 @@ namespace MakerLedger.Api.Inventory;
 [ApiController]
 [Authorize]
 [Route("api/shops/{shopId:int}/products")]
+[LiveUpdates(LiveArea.Products)]
 public sealed class ProductsController(MakerLedgerDbContext db, InventoryService inventory) : ControllerBase
 {
     private IQueryable<Product> ProductsWithRecipe(int shopId) =>

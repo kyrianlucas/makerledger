@@ -1,0 +1,141 @@
+<div class="page">
+  @if (!shops.selected()) {
+    <app-no-shop />
+  } @else {
+    <div class="page-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p class="muted">
+          {{ allShops() ? 'All my shops' : shops.selected()!.name }} · {{ range().label }} · all amounts in CAD
+        </p>
+      </div>
+      <div class="filters">
+        <label class="checkbox">
+          <input type="checkbox" [checked]="allShops()" (change)="allShops.set(!allShops())" />
+          All my shops combined
+        </label>
+        <select [value]="period()" (change)="setPeriod($event)" aria-label="Period">
+          <option value="12m">Last 12 months</option>
+          <option value="year">This year</option>
+          <option value="90d">Last 90 days</option>
+          <option value="30d">Last 30 days</option>
+        </select>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="notice error" role="alert">{{ error() }}</div>
+    }
+
+    @if (summary(); as s) {
+      @for (warning of s.scope.warnings; track warning) {
+        <div class="notice warning">{{ warning }}</div>
+      }
+
+      <div class="grid tiles">
+        <div class="card stat"><div class="label">Revenue</div><div class="value">{{ cad(s.totals.revenueCad) }}</div></div>
+        <div class="card stat"><div class="label">Etsy fees</div><div class="value">{{ cad(s.totals.feesCad) }}</div></div>
+        <div class="card stat"><div class="label">Materials</div><div class="value">{{ cad(s.totals.materialsCad) }}</div></div>
+        <div class="card stat"><div class="label">True profit</div><div class="value">{{ cad(s.totals.profitCad) }}</div></div>
+        <div class="card stat"><div class="label">Margin</div><div class="value">{{ percent(s.totals.marginPercent) }}</div></div>
+        <div class="card stat"><div class="label">Orders</div><div class="value">{{ s.totals.orders }}</div></div>
+      </div>
+
+      @if (!hasOrders()) {
+        <div class="notice">No orders in this period. <a routerLink="/import">Import an Etsy CSV</a> to see your numbers.</div>
+      }
+    }
+
+    @if (series(); as ts) {
+      @if (hasOrders()) {
+        <div class="card">
+          <div class="chart-head">
+            <h2>Revenue vs true profit</h2>
+            <button type="button" class="link small" (click)="showTable.set(!showTable())" [attr.aria-pressed]="showTable()">
+              {{ showTable() ? 'Show chart' : 'Show table' }}
+            </button>
+          </div>
+          <p class="small muted">The gap between the lines is what Etsy fees, materials and postage took.</p>
+
+          @if (showTable()) {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Period</th><th class="num">Orders</th><th class="num">Revenue</th><th class="num">Fees</th><th class="num">Materials</th><th class="num">True profit</th><th class="num">Margin</th></tr>
+                </thead>
+                <tbody>
+                  @for (p of ts.points; track p.periodStart) {
+                    <tr>
+                      <td>{{ periodLabelOf(p.periodStart, ts.groupBy) }}</td>
+                      <td class="num">{{ p.totals.orders }}</td>
+                      <td class="num">{{ cad(p.totals.revenueCad) }}</td>
+                      <td class="num">{{ cad(p.totals.feesCad) }}</td>
+                      <td class="num">{{ cad(p.totals.materialsCad) }}</td>
+                      <td class="num">{{ cad(p.totals.profitCad) }}</td>
+                      <td class="num">{{ percent(p.totals.marginPercent) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <app-profit-chart [points]="ts.points" [groupBy]="ts.groupBy" />
+          }
+        </div>
+      }
+    }
+
+    <div class="two-col">
+      <div class="card">
+        <div class="chart-head">
+          <h2>Best and worst products</h2>
+          <span class="small muted">by margin</span>
+        </div>
+        @if (rows().length === 0) {
+          <p class="muted">
+            No product sales in this period. Imported items only count here once they match a product (by SKU), so their
+            material cost is known.
+          </p>
+        } @else {
+          <p class="small muted">Margin = true profit ÷ revenue. Hover or focus a row for the numbers.</p>
+          <app-margin-bars [rows]="rows()" />
+        }
+      </div>
+
+      <div class="card">
+        <h2>Running low in {{ shops.selected()!.name }}</h2>
+        @if (alerts().length === 0) {
+          <p class="muted">Nothing is low. Items only warn you if they have a low-stock threshold.</p>
+        } @else {
+          <table>
+            <thead><tr><th>Item</th><th class="num">In stock</th><th class="num">Warn at</th><th></th></tr></thead>
+            <tbody>
+              @for (alert of alerts(); track alert.itemType + alert.itemId) {
+                <tr>
+                  <td>
+                    <a [routerLink]="alert.itemType === 'Product' ? '/products' : '/materials'">{{ alert.name }}</a>
+                    <div class="small muted">{{ alert.itemType }}</div>
+                  </td>
+                  <td class="num">{{ alert.quantity }} {{ alert.unit }}</td>
+                  <td class="num">{{ alert.threshold }}</td>
+                  <td><span class="badge" [class.low]="alert.level === 'Low'" [class.out]="alert.level === 'Out'">{{ alert.level === 'Out' ? '⨯ Out' : '! Low' }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+
+    @if (updatedAt(); as at) {
+      <p class="updated muted" role="status">
+        Updated {{ at | date: 'mediumTime' }}
+        @if (live.status() === 'live') {
+          · updates by itself when your data changes
+        } @else {
+          · live updates are off, so refresh to see changes made elsewhere
+        }
+      </p>
+    }
+  }
+</div>

@@ -6,6 +6,7 @@ using MakerLedger.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using MakerLedger.Api.Live;
 
 namespace MakerLedger.Api.Importing;
 
@@ -24,6 +25,7 @@ public sealed record ImportBatchDto(
 [ApiController]
 [Authorize]
 [Route("api/shops/{shopId:int}/imports")]
+[LiveUpdates(LiveArea.Orders)]
 public sealed class ImportsController(MakerLedgerDbContext db, OrderImporter importer) : ControllerBase
 {
     /// <summary>5 MB is about 20,000 order rows, far more than a year of sales for a small shop.</summary>

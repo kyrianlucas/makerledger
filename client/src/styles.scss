@@ -71,6 +71,16 @@ a {
   font-size: 0.85rem;
 }
 
+/* Read by screen readers, invisible on screen. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 // ---------- Layout ----------
 .page {
   max-width: 1120px;
@@ -361,7 +371,6 @@ tr.selected td {
   .value {
     font-size: 1.45rem;
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
   }
 }
 

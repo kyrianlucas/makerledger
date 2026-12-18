@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Material, Product, ProductKind, RecipeLine, StockAlert, StockMovement } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { describeError } from '../../core/errors';
+import { LiveService, describeAlert } from '../../core/live.service';
 import { formatCad, todayIso } from '../../core/format';
 import { ShopContext } from '../../core/shop-context.service';
 import { ToastService } from '../../core/toast.service';
@@ -52,6 +53,7 @@ export class ProductsPage {
   protected readonly shops = inject(ShopContext);
   private readonly api = inject(ApiService);
   private readonly toasts = inject(ToastService);
+  private readonly live = inject(LiveService);
 
   protected readonly products = signal<Product[]>([]);
   protected readonly materials = signal<Material[]>([]);
@@ -189,10 +191,10 @@ export class ProductsPage {
     });
   }
 
+  /** Live updates already show these (in every tab); only show them here when live updates are off. */
   private announce(alerts: StockAlert[]): void {
-    for (const a of alerts) {
-      this.toasts.show(`${a.name} is ${a.level === 'Out' ? 'out of stock' : 'running low'} (${a.quantity} ${a.unit} left).`, 'warning');
-    }
+    if (this.live.status() === 'live') return;
+    for (const a of alerts) this.toasts.show(describeAlert(a), 'warning', 10_000);
   }
 
   private async load(shopId: number, includeArchived: boolean): Promise<void> {

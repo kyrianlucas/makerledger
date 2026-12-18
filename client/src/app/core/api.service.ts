@@ -11,7 +11,9 @@ import {
   Material,
   Product,
   ProfitBreakdown,
+  ProductMarginReport,
   ProfitPreviewRequest,
+  ReportGrouping,
   SaveFeeScheduleRequest,
   SaveShopRequest,
   Shop,
@@ -20,6 +22,7 @@ import {
   StockChangeResult,
   StockMovement,
   SummaryReport,
+  TimeSeriesReport,
   UpdateMaterialRequest,
   UpdateProductRequest,
 } from './api.models';
@@ -93,15 +96,30 @@ export class ApiService {
     this.send(this.http.post<ProfitBreakdown>(`/api/shops/${shopId}/profit/preview`, body));
 
   // ---------- Reports ----------
-  summary(shopId: number | null, from?: string, to?: string): Promise<SummaryReport> {
-    let params = new HttpParams();
-    if (shopId !== null) params = params.set('shopId', shopId);
-    if (from) params = params.set('from', from);
-    if (to) params = params.set('to', to);
-    return this.send(this.http.get<SummaryReport>('/api/reports/summary', { params }));
-  }
+  summary = (range: ReportRange) => this.send(this.http.get<SummaryReport>('/api/reports/summary', { params: rangeParams(range) }));
+
+  profitOverTime = (range: ReportRange, groupBy: ReportGrouping) =>
+    this.send(this.http.get<TimeSeriesReport>('/api/reports/profit-over-time', { params: rangeParams(range).set('groupBy', groupBy) }));
+
+  productMargins = (range: ReportRange) =>
+    this.send(this.http.get<ProductMarginReport>('/api/reports/products', { params: rangeParams(range) }));
 
   private send<T>(request: Observable<T>): Promise<T> {
     return firstValueFrom(request);
   }
+}
+
+/** Which shop (null = all my shops) and which dates (yyyy-MM-dd; left out = the API's default, the last 12 months). */
+export interface ReportRange {
+  shopId: number | null;
+  from?: string;
+  to?: string;
+}
+
+function rangeParams({ shopId, from, to }: ReportRange): HttpParams {
+  let params = new HttpParams();
+  if (shopId !== null) params = params.set('shopId', shopId);
+  if (from) params = params.set('from', from);
+  if (to) params = params.set('to', to);
+  return params;
 }

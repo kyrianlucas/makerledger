@@ -101,7 +101,10 @@ public sealed record StockAdjustmentRequest(
 public sealed record ProductionRequest([Range(1, 10_000)] int Quantity, [StringLength(500)] string? Note);
 
 /// <summary>The item after the change, plus any alerts the change caused (empty if none).</summary>
-public sealed record StockChangeResult<T>(T Item, IReadOnlyList<StockAlert> NewAlerts);
+public sealed record StockChangeResult<T>(T Item, IReadOnlyList<StockAlert> NewAlerts) : IRaisesStockAlerts
+{
+    IReadOnlyList<StockAlert> IRaisesStockAlerts.RaisedAlerts => NewAlerts;
+}
 
 public sealed record StockMovementDto(
     long Id,

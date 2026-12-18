@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ImportBatch, ImportReport } from '../../core/api.models';
 import { ApiService } from '../../core/api.service';
 import { describeError } from '../../core/errors';
+import { LiveService, describeAlert } from '../../core/live.service';
 import { ShopContext } from '../../core/shop-context.service';
 import { ToastService } from '../../core/toast.service';
 import { NoShop } from '../../shared/no-shop';
@@ -150,6 +151,7 @@ export class ImportPage {
   protected readonly shops = inject(ShopContext);
   private readonly api = inject(ApiService);
   private readonly toasts = inject(ToastService);
+  private readonly live = inject(LiveService);
 
   protected readonly busy = signal(false);
   protected readonly dragging = signal(false);
@@ -203,8 +205,9 @@ export class ImportPage {
       const report = await this.api.uploadOrders(shop.id, file);
       this.report.set(report);
       this.toasts.show(`Imported ${report.ordersAdded} new order(s); ${report.ordersSkippedAsDuplicates} already there.`);
-      for (const alert of report.newStockAlerts) {
-        this.toasts.show(`${alert.name} is ${alert.level === 'Out' ? 'out of stock' : 'running low'} (${alert.quantity} left).`, 'warning');
+      // When live updates are on, the alerts arrive through them (in every open tab), so don't show them twice.
+      if (this.live.status() !== 'live') {
+        for (const alert of report.newStockAlerts) this.toasts.show(describeAlert(alert), 'warning', 10_000);
       }
       await this.loadHistory(shop.id);
     } catch (error) {

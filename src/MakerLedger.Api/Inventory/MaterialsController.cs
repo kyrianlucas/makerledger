@@ -6,6 +6,7 @@ using MakerLedger.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using MakerLedger.Api.Live;
 
 namespace MakerLedger.Api.Inventory;
 
@@ -13,6 +14,7 @@ namespace MakerLedger.Api.Inventory;
 [ApiController]
 [Authorize]
 [Route("api/shops/{shopId:int}/materials")]
+[LiveUpdates(LiveArea.Materials)]
 public sealed class MaterialsController(MakerLedgerDbContext db, InventoryService inventory) : ControllerBase
 {
     /// <summary>Filter and sort the Materials table FIRST, then call this: EF can't translate filters on the DTO into SQL.</summary>

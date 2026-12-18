@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using MakerLedger.Api.Live;
 
 namespace MakerLedger.Api.Fees;
 
@@ -25,6 +26,7 @@ public sealed record SaveFeeScheduleRequest(
 /// </summary>
 [ApiController]
 [Authorize]
+[LiveUpdates(LiveArea.Fees)]
 public sealed class FeeSchedulesController(MakerLedgerDbContext db, ProfitService profit, IOptions<FeeRates> defaults) : ControllerBase
 {
     /// <summary>The app-wide default rates (from appsettings.json), used by shops with no schedule.</summary>

@@ -3,6 +3,11 @@
     "target": "http://localhost:5101",
     "logLevel": "warn"
   },
+  "/hubs": {
+    "target": "http://localhost:5101",
+    "ws": true,
+    "logLevel": "warn"
+  },
   "/health": {
     "target": "http://localhost:5101"
   }
